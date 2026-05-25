@@ -1,0 +1,1022 @@
+ <!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grammatik-Flieger: German Grammar Space Shooter</title>
+    <!-- Tailwind CSS untuk styling UI yang modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #030712;
+        }
+        .orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+    </style>
+</head>
+<body class="overflow-hidden h-screen w-screen flex flex-col justify-between text-white selection:bg-purple-600 select-none">
+
+    <!-- Area UI Utama Game -->
+    <div id="game-container" class="relative w-full h-full flex flex-col items-center justify-center">
+        
+        <!-- Canvas Game -->
+        <canvas id="gameCanvas" class="absolute top-0 left-0 w-full h-full z-0 block"></canvas>
+
+        <!-- OVERLAY: Menu Mulai (Start Screen) -->
+        <div id="start-screen" class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/85 px-4 text-center transition-all duration-300">
+            <div class="max-w-xl bg-slate-900/80 border border-purple-500/50 rounded-2xl p-8 backdrop-blur-md shadow-[0_0_50px_rgba(168,85,247,0.3)]">
+                <div class="flex justify-center mb-4 text-purple-400">
+                    <svg class="w-20 h-20 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                </div>
+                <h1 class="orbitron text-4xl md:text-5xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-500 to-cyan-400 mb-2">
+                    GRAMMATIK-FLIEGER
+                </h1>
+                <p class="text-gray-300 text-lg md:text-xl mb-6 font-semibold">
+                    Hancurkan Gramatika Jerman yang Salah, Selamatkan Semesta!
+                </p>
+
+                <!-- Informasi Topik -->
+                <div class="grid grid-cols-3 gap-2 mb-6 text-sm text-gray-300">
+                    <div class="bg-purple-950/40 p-2 rounded border border-purple-500/20">
+                        <span class="font-bold block text-purple-400">Konjugation</span>
+                        Präsens Verben
+                    </div>
+                    <div class="bg-pink-950/40 p-2 rounded border border-pink-500/20">
+                        <span class="font-bold block text-pink-400">Akkusativ</span>
+                        den/die/das/ein...
+                    </div>
+                    <div class="bg-cyan-950/40 p-2 rounded border border-cyan-500/20">
+                        <span class="font-bold block text-cyan-400">Imperativ</span>
+                        du/ihr/Sie forms
+                    </div>
+                </div>
+
+                <!-- Cara Bermain -->
+                <div class="text-left text-sm text-gray-400 space-y-2 mb-8 border-t border-gray-800 pt-4">
+                    <p class="font-bold text-gray-200">Cara Bermain:</p>
+                    <div class="flex items-start gap-2">
+                        <span class="text-purple-400">✦</span>
+                        <span>Baca <strong>pertanyaan di bagian atas layar</strong>. Tembak musuh dengan jawaban yang <strong>BENAR</strong>!</span>
+                    </div>
+                    <div class="flex items-start gap-2">
+                        <span class="text-purple-400">✦</span>
+                        <span>Jangan menembak jawaban yang salah atau tertabrak oleh musuh, itu akan mengurangi darah (HP).</span>
+                    </div>
+                    <div class="flex items-start gap-2">
+                        <span class="text-purple-400">✦</span>
+                        <span>Gunakan <strong>Panah Kiri/Kanan</strong> atau <strong>A/D</strong> untuk bergerak, dan <strong>Spasi</strong> untuk menembak. Di HP, gunakan tombol sentuh di layar.</span>
+                    </div>
+                </div>
+
+                <button id="start-btn" class="orbitron w-full py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 rounded-xl font-bold text-xl tracking-wider shadow-[0_0_20px_rgba(168,85,247,0.5)] transition-all hover:scale-105 active:scale-95">
+                    MULAI MISI TEMPUR
+                </button>
+            </div>
+        </div>
+
+        <!-- OVERLAY: Game Over / Selesai -->
+        <div id="game-over-screen" class="absolute inset-0 z-10 hidden flex-col items-center justify-center bg-black/90 px-4 text-center">
+            <div class="max-w-md bg-slate-900 border border-red-500 rounded-2xl p-8 shadow-[0_0_50px_rgba(239,68,68,0.3)]">
+                <h2 id="game-over-title" class="orbitron text-4xl font-black text-red-500 tracking-wider mb-2">MISSION FAILED</h2>
+                <p id="game-over-reason" class="text-gray-400 mb-6">Waktu Anda telah habis atau HP pesawat Anda hancur.</p>
+                
+                <!-- Statistik Game -->
+                <div class="bg-gray-950/60 p-4 rounded-xl border border-gray-800 mb-6 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-400">Skor Akhir:</span>
+                        <span id="final-score" class="orbitron text-2xl font-bold text-yellow-400">0</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-400">Pertanyaan Terjawab:</span>
+                        <span id="questions-answered" class="font-bold text-cyan-400">0</span>
+                    </div>
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-gray-400">Akurasi Tembakan:</span>
+                        <span id="accuracy-rate" class="font-bold text-green-400">100%</span>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <button id="restart-btn" class="orbitron w-full py-3 bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-500 hover:to-purple-500 rounded-xl font-bold text-lg tracking-wide shadow-lg transition-all hover:scale-105 active:scale-95">
+                        COBA LAGI
+                    </button>
+                    <button id="back-menu-btn" class="orbitron w-full py-2 bg-transparent hover:bg-white/10 rounded-xl font-semibold text-gray-400 hover:text-white transition-all text-sm">
+                        KEMBALI KE MENU UTAMA
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- UI HUD: Informasi Game Saat Bermain -->
+        <div id="hud" class="absolute top-0 left-0 w-full p-4 flex flex-col pointer-events-none z-5">
+            <!-- Baris Atas: Skor, Waktu, HP -->
+            <div class="flex justify-between items-center w-full max-w-6xl mx-auto mb-2">
+                <!-- Kiri: Skor & Level -->
+                <div class="flex gap-4 items-center">
+                    <div class="bg-black/50 backdrop-blur border border-purple-500/30 px-4 py-2 rounded-xl flex items-center gap-2 shadow-md">
+                        <i data-lucide="award" class="text-yellow-400 w-5 h-5"></i>
+                        <div>
+                            <span class="text-xs text-purple-400 font-bold block uppercase tracking-wider">Skor</span>
+                            <span id="score-text" class="orbitron font-bold text-xl text-yellow-400">0</span>
+                        </div>
+                    </div>
+                    <div class="bg-black/50 backdrop-blur border border-pink-500/30 px-4 py-2 rounded-xl flex items-center gap-2 shadow-md">
+                        <i data-lucide="zap" class="text-pink-400 w-5 h-5"></i>
+                        <div>
+                            <span class="text-xs text-pink-400 font-bold block uppercase tracking-wider">Level</span>
+                            <span id="level-text" class="orbitron font-bold text-xl text-pink-400">1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kanan: Waktu & Darah (HP) -->
+                <div class="flex gap-4 items-center">
+                    <!-- Timer -->
+                    <div class="bg-black/50 backdrop-blur border border-cyan-500/30 px-4 py-2 rounded-xl flex items-center gap-2 shadow-md">
+                        <i data-lucide="clock" class="text-cyan-400 w-5 h-5 animate-pulse"></i>
+                        <div>
+                            <span class="text-xs text-cyan-400 font-bold block uppercase tracking-wider">Sisa Waktu</span>
+                            <span id="timer-text" class="orbitron font-bold text-xl text-cyan-400">60s</span>
+                        </div>
+                    </div>
+                    <!-- HP Bar -->
+                    <div class="bg-black/50 backdrop-blur border border-red-500/30 px-4 py-2 rounded-xl flex flex-col shadow-md w-32 md:w-44">
+                        <span class="text-xs text-red-400 font-bold uppercase tracking-wider mb-1">HP Pesawat</span>
+                        <div class="w-full bg-gray-800 rounded-full h-3 overflow-hidden border border-gray-700">
+                            <div id="hp-bar" class="bg-gradient-to-r from-red-500 to-pink-500 h-full w-full transition-all duration-300"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Baris Tengah Atas: TAMPILAN SOAL JEPANG/JERMAN -->
+            <div class="w-full max-w-2xl mx-auto mt-2">
+                <div class="bg-gradient-to-r from-slate-900/95 via-purple-950/90 to-slate-900/95 border-2 border-purple-500 rounded-2xl p-4 shadow-[0_0_20px_rgba(168,85,247,0.4)] text-center backdrop-blur">
+                    <span id="question-category" class="px-3 py-1 text-xs rounded-full bg-purple-600 font-bold tracking-widest uppercase text-white inline-block mb-1">
+                        KATEGORI
+                    </span>
+                    <h3 id="question-text" class="text-xl md:text-2xl font-bold text-gray-100 mt-1">
+                        Menunggu misi dimulai...
+                    </h3>
+                    <p id="question-translation" class="text-xs md:text-sm text-gray-400 italic mt-1">
+                        Terjemahan pertanyaan akan muncul di sini.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- NOTIFIKASI GAME (Kombinasi Popup Benar/Salah) -->
+        <div id="game-feedback" class="absolute top-1/3 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none text-center transition-all duration-200 opacity-0 scale-50">
+            <h2 id="feedback-text" class="orbitron text-4xl font-extrabold tracking-widest">BENAR!</h2>
+            <p id="feedback-sub" class="text-sm font-semibold text-white/80 mt-1 bg-black/40 px-3 py-1 rounded-full inline-block"></p>
+        </div>
+
+        <!-- Kontrol Touchscreen Untuk HP (Tampil jika di mobile/tablet) -->
+        <div id="mobile-controls" class="absolute bottom-6 left-0 w-full px-6 flex justify-between items-center z-10 select-none md:hidden">
+            <!-- Kiri/Kanan D-Pad -->
+            <div class="flex gap-4">
+                <button id="btn-left" class="w-16 h-16 bg-slate-800/80 active:bg-purple-600/90 border border-purple-500/50 rounded-2xl flex items-center justify-center shadow-lg active:scale-90 transition-all">
+                    <i data-lucide="arrow-left" class="w-8 h-8 text-white"></i>
+                </button>
+                <button id="btn-right" class="w-16 h-16 bg-slate-800/80 active:bg-purple-600/90 border border-purple-500/50 rounded-2xl flex items-center justify-center shadow-lg active:scale-90 transition-all">
+                    <i data-lucide="arrow-right" class="w-8 h-8 text-white"></i>
+                </button>
+            </div>
+            
+            <!-- Tombol Tembak (Fire) -->
+            <div>
+                <button id="btn-fire" class="w-20 h-20 bg-red-600/80 active:bg-red-500/95 border border-red-400/50 rounded-full flex items-center justify-center shadow-[0_0_15px_rgba(239,68,68,0.4)] active:scale-90 transition-all">
+                    <span class="orbitron font-bold text-lg tracking-wider text-white">FIRE</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA SOAL GRAMATIKA JERMAN ---
+        const questionsDB = [
+            // Kategori: Konjugasi (Verben Konjugation)
+            {
+                category: "KONJUGATION",
+                question: "Ihr ___ Deutsch lernen. (ihr - wohnen/lernen)",
+                translation: "Kalian sedang belajar bahasa Jerman.",
+                correct: "lernt",
+                wrong: ["lernen", "lernst", "lerne"]
+            },
+            {
+                category: "KONJUGATION",
+                question: "Er ___ nach Hause. (gehen)",
+                translation: "Dia (laki-laki) pergi ke rumah.",
+                correct: "geht",
+                wrong: ["gehen", "gehst", "gehe"]
+            },
+            {
+                category: "KONJUGATION",
+                question: "Wir ___ ein Buch. (lesen)",
+                translation: "Kami membaca sebuah buku.",
+                correct: "lesen",
+                wrong: ["liest", "lest", "lese"]
+            },
+            {
+                category: "KONJUGATION",
+                question: "Du ___ sehr gut Deutsch. (sprechen)",
+                translation: "Kamu berbicara bahasa Jerman dengan sangat baik.",
+                correct: "sprichst",
+                wrong: ["spricht", "spreche", "sprecht"]
+            },
+            {
+                category: "KONJUGATION",
+                question: "Ich ___ aus Indonesien. (kommen)",
+                translation: "Saya berasal dari Indonesia.",
+                correct: "komme",
+                wrong: ["kommst", "kommt", "kommen"]
+            },
+            {
+                category: "KONJUGATION",
+                question: "___ du morgen Zeit? (haben)",
+                translation: "Apakah kamu punya waktu besok?",
+                correct: "Hast",
+                wrong: ["Hat", "Habe", "Haben"]
+            },
+
+            // Kategori: Akkusativ
+            {
+                category: "AKKUSATIV",
+                question: "Ich suche den Hund. Ich suche ___.",
+                translation: "Saya sedang mencari anjing itu. Saya mencarinya (maskulin).",
+                correct: "ihn",
+                wrong: ["es", "sie", "ihm"]
+            },
+            {
+                category: "AKKUSATIV",
+                question: "Wir essen ___ Apfel (der Apfel).",
+                translation: "Kami sedang makan buah apel (maskulin).",
+                correct: "einen",
+                wrong: ["ein", "eine", "einem"]
+            },
+            {
+                category: "AKKUSATIV",
+                question: "Hast du ___ Tasche (die Tasche)?",
+                translation: "Apakah kamu membawa sebuah tas (feminin)?",
+                correct: "eine",
+                wrong: ["einen", "ein", "einer"]
+            },
+            {
+                category: "AKKUSATIV",
+                question: "Er kauft ___ Buch (das Buch).",
+                translation: "Dia membeli sebuah buku (netral).",
+                correct: "ein",
+                wrong: ["einen", "eine", "einem"]
+            },
+            {
+                category: "AKKUSATIV",
+                question: "Liebst du mich? Ja, ich liebe ___.",
+                translation: "Apakah kamu mencintaiku? Ya, aku mencintaimu.",
+                correct: "dich",
+                wrong: ["dir", "du", "sie"]
+            },
+
+            // Kategori: Imperativ
+            {
+                category: "IMPERATIV",
+                question: "___ nicht so schnell! (du form - fahren)",
+                translation: "Jangan berkendara terlalu kencang!",
+                correct: "Fahr",
+                wrong: ["Fahre", "Fährst", "Fahrt"]
+            },
+            {
+                category: "IMPERATIV",
+                question: "___ leise, Kinder! (ihr form - sein)",
+                translation: "Harap tenang, anak-anak!",
+                correct: "Seid",
+                wrong: ["Seien", "Bist", "Sind"]
+            },
+            {
+                category: "IMPERATIV",
+                question: "___ Sie bitte hier! (Sie form - unterschreiben)",
+                translation: "Silakan tanda tangan di sini!",
+                correct: "Unterschreiben",
+                wrong: ["Unterschreibt", "Unterschreib", "Unterschreibe"]
+            },
+            {
+                category: "IMPERATIV",
+                question: "___ mir bitte! (du form - helfen)",
+                translation: "Tolong bantu saya!",
+                correct: "Hilf",
+                wrong: ["Helf", "Helfen", "Helft"]
+            },
+
+            // Kategori: Dativ (Campuran)
+            {
+                category: "DATIV",
+                question: "Ich danke ___ (du).",
+                translation: "Saya berterima kasih kepadamu.",
+                correct: "dir",
+                wrong: ["dich", "du", "ihm"]
+            },
+            {
+                category: "DATIV",
+                question: "Das Buch gehört ___ Mann (der Mann).",
+                translation: "Buku itu milik sang pria.",
+                correct: "dem",
+                wrong: ["den", "der", "das"]
+            },
+            {
+                category: "DATIV",
+                question: "Wir helfen ___ Frau (die Frau).",
+                translation: "Kami membantu wanita itu.",
+                correct: "der",
+                wrong: ["die", "den", "dem"]
+            }
+        ];
+
+        // --- SISTEM SUARA (WEB AUDIO API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'shoot') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.15);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            } else if (type === 'correct') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(440, audioCtx.currentTime); // A4
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.1); // A5
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+            } else if (type === 'wrong') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.4);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.45);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.45);
+            } else if (type === 'explosion') {
+                // Suara ledakan (noise tiruan)
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(10, audioCtx.currentTime + 0.5);
+                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.5);
+            }
+        }
+
+        // --- GAME ENGINE & SETUP CANVAS ---
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // Set ukuran canvas agar adaptif
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        // --- VARIABEL STATE GAME ---
+        let score = 0;
+        let level = 1;
+        let hp = 100;
+        let timeLeft = 60; // sisa waktu (detik)
+        let totalQuestionsAnswered = 0;
+        let correctAnswersCount = 0;
+        let totalShotsFired = 0;
+        let activeQuestion = null;
+        let gameActive = false;
+        let gameTimerInterval = null;
+
+        // Entitas Game
+        let player = {
+            x: 0,
+            y: 0,
+            width: 50,
+            height: 45,
+            speed: 8,
+            color: '#c084fc',
+            isMovingLeft: false,
+            isMovingRight: false
+        };
+
+        let lasers = [];
+        let enemies = [];
+        let particles = [];
+        let starfield = [];
+
+        // Konfigurasi Bintang Latar Belakang
+        function initStarfield() {
+            starfield = [];
+            for (let i = 0; i < 100; i++) {
+                starfield.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 2 + 1,
+                    speed: Math.random() * 1.5 + 0.5,
+                    color: `rgba(255, 255, 255, ${Math.random() * 0.7 + 0.3})`
+                });
+            }
+        }
+
+        // Integrasi kontrol touchscreen
+        let touchActive = { left: false, right: false };
+
+        // --- HANDLER INPUT ---
+        const keys = {};
+        window.addEventListener("keydown", (e) => {
+            keys[e.code] = true;
+            if (e.code === "Space" && gameActive) {
+                fireLaser();
+            }
+        });
+        window.addEventListener("keyup", (e) => {
+            keys[e.code] = false;
+        });
+
+        // Event listener touchscreen mobile
+        const btnLeft = document.getElementById("btn-left");
+        const btnRight = document.getElementById("btn-right");
+        const btnFire = document.getElementById("btn-fire");
+
+        btnLeft.addEventListener("touchstart", (e) => { e.preventDefault(); touchActive.left = true; });
+        btnLeft.addEventListener("touchend", () => touchActive.left = false);
+        btnRight.addEventListener("touchstart", (e) => { e.preventDefault(); touchActive.right = true; });
+        btnRight.addEventListener("touchend", () => touchActive.right = false);
+        btnFire.addEventListener("touchstart", (e) => {
+            e.preventDefault();
+            if (gameActive) fireLaser();
+        });
+
+        // --- SISTEM PENGELOLA PERTANYAAN (SOAL) ---
+        let lastQuestionIndex = -1;
+
+        function setRandomQuestion() {
+            let randomIndex;
+            // Hindari soal yang sama berturut-turut jika memungkinkan
+            do {
+                randomIndex = Math.floor(Math.random() * questionsDB.length);
+            } while (randomIndex === lastQuestionIndex && questionsDB.length > 1);
+            
+            lastQuestionIndex = randomIndex;
+            activeQuestion = { ...questionsDB[randomIndex] };
+
+            // Update DOM UI
+            document.getElementById("question-category").innerText = activeQuestion.category;
+            document.getElementById("question-text").innerText = activeQuestion.question;
+            document.getElementById("question-translation").innerText = activeQuestion.translation;
+
+            // Atur warna label kategori
+            const catBadge = document.getElementById("question-category");
+            catBadge.className = "px-3 py-1 text-xs rounded-full font-bold tracking-widest uppercase text-white inline-block mb-1 ";
+            if (activeQuestion.category === "KONJUGATION") catBadge.classList.add("bg-purple-600");
+            else if (activeQuestion.category === "AKKUSATIV") catBadge.classList.add("bg-pink-600");
+            else if (activeQuestion.category === "IMPERATIV") catBadge.classList.add("bg-cyan-600");
+            else catBadge.classList.add("bg-teal-600");
+
+            // Spawn Musuh Berdasarkan Soal Baru
+            spawnQuestionEnemies();
+        }
+
+        // --- SPAWN ENEMY (MUSUH DENGAN TEKS JAWABAN) ---
+        function spawnQuestionEnemies() {
+            enemies = []; // Reset musuh sebelumnya
+            
+            // Gabung jawaban benar & salah
+            let answers = [
+                { text: activeQuestion.correct, isCorrect: true },
+                ...activeQuestion.wrong.map(w => ({ text: w, isCorrect: false }))
+            ];
+
+            // Acak urutan jawaban agar tidak tertebak posisinya
+            answers.sort(() => Math.random() - 0.5);
+
+            // Tentukan penyebaran posisi horizontal
+            const columns = answers.length;
+            const segmentWidth = canvas.width / columns;
+
+            answers.forEach((ans, index) => {
+                const enemyWidth = 110;
+                const enemyHeight = 55;
+                // Posisi acak sedikit dalam segmennya agar terlihat dinamis
+                const xPosition = (segmentWidth * index) + (segmentWidth / 2) - (enemyWidth / 2) + (Math.random() * 20 - 10);
+                
+                enemies.push({
+                    x: Math.max(15, Math.min(canvas.width - enemyWidth - 15, xPosition)),
+                    y: -60 - (Math.random() * 40), // Spawn sedikit di luar layar atas secara bertahap
+                    width: enemyWidth,
+                    height: enemyHeight,
+                    text: ans.text,
+                    isCorrect: ans.isCorrect,
+                    speed: 1.2 + (level * 0.25) + Math.random() * 0.4, // Musuh semakin cepat seiring level
+                    color: ans.isCorrect ? '#a855f7' : '#ef4444', // Warna dasar visual untuk dev (digambar dengan neon di canvas)
+                    hue: Math.random() * 360,
+                    pulse: 0
+                });
+            });
+        }
+
+        // --- SISTEM PARTIKEL (EFEK LEDAKAN) ---
+        function createExplosion(x, y, color) {
+            playSound('explosion');
+            for (let i = 0; i < 20; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    size: Math.random() * 4 + 2,
+                    color: color,
+                    alpha: 1,
+                    decay: Math.random() * 0.03 + 0.01
+                });
+            }
+        }
+
+        // --- AKSI MENEMBAK ---
+        function fireLaser() {
+            lasers.push({
+                x: player.x + player.width / 2 - 3,
+                y: player.y,
+                width: 6,
+                height: 15,
+                speed: 12,
+                color: '#67e8f9'
+            });
+            totalShotsFired++;
+            playSound('shoot');
+        }
+
+        // --- POPUP NOTIFIKASI JAWABAN ---
+        function showFeedback(isCorrect, text = "") {
+            const feedbackEl = document.getElementById("game-feedback");
+            const feedbackText = document.getElementById("feedback-text");
+            const feedbackSub = document.getElementById("feedback-sub");
+
+            if (isCorrect) {
+                feedbackText.innerText = "RICHTIG! (BENAR)";
+                feedbackText.className = "orbitron text-4xl font-extrabold tracking-widest text-green-400 drop-shadow-[0_0_15px_rgba(74,222,128,0.6)]";
+                feedbackSub.innerText = `+100 Skor | Jawaban: ${text}`;
+                playSound('correct');
+            } else {
+                feedbackText.innerText = "FALSCH! (SALAH)";
+                feedbackText.className = "orbitron text-4xl font-extrabold tracking-widest text-red-500 drop-shadow-[0_0_15px_rgba(239,68,68,0.6)]";
+                feedbackSub.innerText = `HP -15 | Jawaban benar: ${activeQuestion.correct}`;
+                playSound('wrong');
+            }
+
+            // Animasi transisi menggunakan kelas Tailwind
+            feedbackEl.classList.remove("opacity-0", "scale-50");
+            feedbackEl.classList.add("opacity-100", "scale-100");
+
+            setTimeout(() => {
+                feedbackEl.classList.remove("opacity-100", "scale-100");
+                feedbackEl.classList.add("opacity-0", "scale-50");
+            }, 1800);
+        }
+
+        // --- UPDATE STATE PER MAIN FRAME ---
+        function update() {
+            if (!gameActive) return;
+
+            // 1. Gerakan Bintang Latar Belakang
+            starfield.forEach(star => {
+                star.y += star.speed;
+                if (star.y > canvas.height) {
+                    star.y = 0;
+                    star.x = Math.random() * canvas.width;
+                }
+            });
+
+            // 2. Gerakan Pemain (Keyboard & Sentuhan)
+            if (keys["ArrowLeft"] || keys["KeyA"] || touchActive.left) {
+                player.x -= player.speed;
+            }
+            if (keys["ArrowRight"] || keys["KeyD"] || touchActive.right) {
+                player.x += player.speed;
+            }
+
+            // Batasi pesawat di dalam layar
+            if (player.x < 0) player.x = 0;
+            if (player.x > canvas.width - player.width) player.x = canvas.width - player.width;
+
+            // 3. Update Laser
+            for (let i = lasers.length - 1; i >= 0; i--) {
+                lasers[i].y -= lasers[i].speed;
+                if (lasers[i].y < 0) {
+                    lasers.splice(i, 1);
+                }
+            }
+
+            // 4. Update Partikel Efek
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= p.decay;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            // 5. Update Musuh (UFO/Meteor Tata Bahasa)
+            let questionSolvedThisFrame = false;
+            let resetNeeded = false;
+
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const enemy = enemies[i];
+                enemy.y += enemy.speed;
+                enemy.pulse += 0.05;
+
+                // Cek tabrakan pesawat dengan musuh (Pemain Tertabrak)
+                if (
+                    player.x < enemy.x + enemy.width &&
+                    player.x + player.width > enemy.x &&
+                    player.y < enemy.y + enemy.height &&
+                    player.y + player.height > enemy.y
+                ) {
+                    // Ledakan efek & hancurkan musuh
+                    createExplosion(enemy.x + enemy.width/2, enemy.y + enemy.height/2, '#ef4444');
+                    enemies.splice(i, 1);
+
+                    // Kurangi Darah
+                    hp -= 20;
+                    updateHPBar();
+                    playSound('wrong');
+
+                    // Jika yang tertabrak adalah musuh berjawaban benar, ganti soal baru
+                    if (enemy.isCorrect) {
+                        resetNeeded = true;
+                    }
+                    continue;
+                }
+
+                // Cek Tabrakan Laser dengan Musuh
+                for (let j = lasers.length - 1; j >= 0; j--) {
+                    const laser = lasers[j];
+                    if (
+                        laser.x < enemy.x + enemy.width &&
+                        laser.x + laser.width > enemy.x &&
+                        laser.y < enemy.y + enemy.height &&
+                        laser.y + laser.height > enemy.y
+                    ) {
+                        // Hapus laser
+                        lasers.splice(j, 1);
+
+                        // Cek kebenaran jawaban
+                        if (enemy.isCorrect) {
+                            // Jawaban BENAR ditembak!
+                            createExplosion(enemy.x + enemy.width/2, enemy.y + enemy.height/2, '#22c55e');
+                            score += 100;
+                            correctAnswersCount++;
+                            document.getElementById("score-text").innerText = score;
+                            
+                            // Tambah bonus waktu 5 detik
+                            timeLeft = Math.min(99, timeLeft + 5);
+                            document.getElementById("timer-text").innerText = timeLeft + "s";
+
+                            showFeedback(true, enemy.text);
+                            questionSolvedThisFrame = true;
+                        } else {
+                            // Jawaban SALAH ditembak!
+                            createExplosion(enemy.x + enemy.width/2, enemy.y + enemy.height/2, '#ef4444');
+                            hp -= 15;
+                            updateHPBar();
+                            showFeedback(false, enemy.text);
+                        }
+
+                        // Hapus musuh yang tertembak
+                        enemies.splice(i, 1);
+                        break;
+                    }
+                }
+
+                // Jika musuh lolos melewati batas bawah layar
+                if (!questionSolvedThisFrame && enemy.y > canvas.height) {
+                    if (enemy.isCorrect) {
+                        // Jika jawaban benar lolos tanpa ditembak, kurangi HP sedikit
+                        hp -= 10;
+                        updateHPBar();
+                        resetNeeded = true;
+                    }
+                    enemies.splice(i, 1);
+                }
+            }
+
+            // Jika soal berhasil dijawab atau semua pilihan habis/lolos, ganti soal berikutnya
+            if (questionSolvedThisFrame || resetNeeded || enemies.length === 0) {
+                totalQuestionsAnswered++;
+                
+                // Setiap 3 pertanyaan sukses terjawab, naikkan level kecepatan
+                if (correctAnswersCount > 0 && correctAnswersCount % 3 === 0) {
+                    level++;
+                    document.getElementById("level-text").innerText = level;
+                }
+
+                // Berikan jeda sedikit sebelum soal berikutnya untuk kepuasan visual pemain
+                gameActive = false;
+                setTimeout(() => {
+                    if (hp > 0 && timeLeft > 0) {
+                        gameActive = true;
+                        setRandomQuestion();
+                    }
+                }, 1000);
+            }
+
+            // Deteksi Kematian HP
+            if (hp <= 0) {
+                endGame("Pesawat Anda hancur akibat serangan gramatika salah!");
+            }
+        }
+
+        // --- GAMBAR KE CANVAS (RENDER) ---
+        function render() {
+            // Bersihkan Canvas
+            ctx.fillStyle = '#030712';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Gambar Bintang Latar Belakang
+            starfield.forEach(star => {
+                ctx.fillStyle = star.color;
+                ctx.fillRect(star.x, star.y, star.size, star.size);
+            });
+
+            // 2. Gambar Efek Partikel Ledakan
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 3. Gambar Laser Pemain
+            lasers.forEach(laser => {
+                ctx.fillStyle = laser.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = '#06b6d4';
+                ctx.fillRect(laser.x, laser.y, laser.width, laser.height);
+                ctx.shadowBlur = 0; // reset shadow
+            });
+
+            // 4. Gambar Musuh (Meteor/UFO Penampung Jawaban)
+            enemies.forEach(enemy => {
+                ctx.save();
+                
+                // Efek Neon Glow Berdasarkan kebenaran jawaban
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = enemy.isCorrect ? 'rgba(168, 85, 247, 0.6)' : 'rgba(239, 68, 68, 0.6)';
+
+                // Menggambar Bentuk Kapal Alien Musuh Sederhana
+                ctx.fillStyle = enemy.isCorrect ? '#c084fc' : '#f87171';
+                ctx.strokeStyle = enemy.isCorrect ? '#a855f7' : '#ef4444';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath();
+                ctx.moveTo(enemy.x + enemy.width / 2, enemy.y + enemy.height); // puncak hidung bawah
+                ctx.lineTo(enemy.x + enemy.width, enemy.y + 20);
+                ctx.lineTo(enemy.x + enemy.width - 20, enemy.y);
+                ctx.lineTo(enemy.x + 20, enemy.y);
+                ctx.lineTo(enemy.x, enemy.y + 20);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Efek Detail Core Energi Musuh (Berdenyut)
+                const pulseRadius = 5 + Math.sin(enemy.pulse) * 2;
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(enemy.x + enemy.width / 2, enemy.y + 18, pulseRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Reset bayangan untuk teks agar tajam dan mudah dibaca
+                ctx.shadowBlur = 0;
+
+                // Menggambar Kotak Teks Jawaban di Atas Musuh
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.lineWidth = 1;
+                
+                const textBoxWidth = enemy.width + 10;
+                const textBoxHeight = 24;
+                const textBoxX = enemy.x - 5;
+                const textBoxY = enemy.y - 30;
+
+                ctx.beginPath();
+                ctx.roundRect(textBoxX, textBoxY, textBoxWidth, textBoxHeight, 6);
+                ctx.fill();
+                ctx.stroke();
+
+                // Teks Jawaban Jerman
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 13px Orbitron, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(enemy.text, enemy.x + enemy.width / 2, enemy.y - 14);
+
+                ctx.restore();
+            });
+
+            // 5. Gambar Pesawat Tempur Utama Pemain (Player Ship)
+            ctx.save();
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#c084fc';
+
+            // Gradien warna pesawat futuristik
+            const shipGradient = ctx.createLinearGradient(player.x, player.y, player.x + player.width, player.y + player.height);
+            shipGradient.addColorStop(0, '#c084fc');
+            shipGradient.addColorStop(0.5, '#a855f7');
+            shipGradient.addColorStop(1, '#6366f1');
+            ctx.fillStyle = shipGradient;
+
+            // Desain sayap & badan tempur
+            ctx.beginPath();
+            ctx.moveTo(player.x + player.width / 2, player.y); // Moncong Depan
+            ctx.lineTo(player.x + player.width, player.y + player.height - 10); // Sayap Kanan
+            ctx.lineTo(player.x + player.width - 10, player.y + player.height); // Belakang Kanan
+            ctx.lineTo(player.x + player.width / 2, player.y + player.height - 8); // Bagian Tengah Belakang
+            ctx.lineTo(player.x + 10, player.y + player.height); // Belakang Kiri
+            ctx.lineTo(player.x, player.y + player.height - 10); // Sayap Kiri
+            ctx.closePath();
+            ctx.fill();
+
+            // Kaca Cockpit Pesawat
+            ctx.fillStyle = '#e0f2fe';
+            ctx.beginPath();
+            ctx.moveTo(player.x + player.width / 2, player.y + 8);
+            ctx.lineTo(player.x + player.width / 2 + 5, player.y + 22);
+            ctx.lineTo(player.x + player.width / 2 - 5, player.y + 22);
+            ctx.closePath();
+            ctx.fill();
+
+            // Efek Dorongan Api Roket Belakang (Thruster)
+            if (gameActive) {
+                const thrusterHeight = 10 + Math.random() * 12;
+                const thrusterGrad = ctx.createLinearGradient(player.x, player.y + player.height, player.x, player.y + player.height + thrusterHeight);
+                thrusterGrad.addColorStop(0, '#f43f5e');
+                thrusterGrad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+                ctx.fillStyle = thrusterGrad;
+                ctx.fillRect(player.x + player.width / 2 - 4, player.y + player.height - 5, 8, thrusterHeight);
+            }
+
+            ctx.restore();
+        }
+
+        // --- ANTARMUKA & STATUS HP BAR ---
+        function updateHPBar() {
+            hp = Math.max(0, hp);
+            const hpBar = document.getElementById("hp-bar");
+            hpBar.style.width = hp + "%";
+
+            // Ganti warna bar sesuai persentase darah
+            if (hp > 50) {
+                hpBar.className = "bg-gradient-to-r from-green-500 to-emerald-500 h-full w-full transition-all duration-300";
+            } else if (hp > 25) {
+                hpBar.className = "bg-gradient-to-r from-yellow-500 to-orange-500 h-full w-full transition-all duration-300";
+            } else {
+                hpBar.className = "bg-gradient-to-r from-red-500 to-pink-500 h-full w-full transition-all duration-300";
+            }
+        }
+
+        // --- DETAK LOOP UTAMA GAME ---
+        function gameLoop() {
+            update();
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- MULAI GAME (START) ---
+        function startGame() {
+            // Inisialisasi ulang state permainan
+            score = 0;
+            level = 1;
+            hp = 100;
+            timeLeft = 60;
+            totalQuestionsAnswered = 0;
+            correctAnswersCount = 0;
+            totalShotsFired = 0;
+            
+            player.x = canvas.width / 2 - player.width / 2;
+            player.y = canvas.height - player.height - 100; // Posisi di bagian bawah
+
+            lasers = [];
+            enemies = [];
+            particles = [];
+
+            document.getElementById("score-text").innerText = score;
+            document.getElementById("level-text").innerText = level;
+            document.getElementById("timer-text").innerText = timeLeft + "s";
+            updateHPBar();
+
+            initStarfield();
+            setRandomQuestion();
+
+            // Sembunyikan Overlay Menu
+            document.getElementById("start-screen").classList.add("hidden");
+            document.getElementById("game-over-screen").classList.add("hidden");
+            
+            gameActive = true;
+
+            // Timer Mundur Setiap 1 Detik
+            if (gameTimerInterval) clearInterval(gameTimerInterval);
+            gameTimerInterval = setInterval(() => {
+                if (gameActive) {
+                    timeLeft--;
+                    document.getElementById("timer-text").innerText = timeLeft + "s";
+                    
+                    if (timeLeft <= 0) {
+                        endGame("Waktu misi penjelajahan Anda habis!");
+                    }
+                }
+            }, 1000);
+        }
+
+        // --- SELESAI GAME (END) ---
+        function endGame(reasonText) {
+            gameActive = false;
+            clearInterval(gameTimerInterval);
+
+            // Hitung akurasi tembakan
+            let accuracy = 100;
+            if (totalShotsFired > 0) {
+                accuracy = Math.round((correctAnswersCount / totalShotsFired) * 100);
+            }
+
+            // Tampilkan data statistik akhir ke UI
+            document.getElementById("game-over-title").innerText = hp <= 0 ? "MISSION FAILED" : "TIME OUT";
+            document.getElementById("game-over-reason").innerText = reasonText;
+            document.getElementById("final-score").innerText = score;
+            document.getElementById("questions-answered").innerText = correctAnswersCount;
+            document.getElementById("accuracy-rate").innerText = accuracy + "%";
+
+            // Sembunyikan HUD atas saat layar game over aktif
+            document.getElementById("game-over-screen").classList.remove("hidden");
+        }
+
+        // --- EVENT LISTENERS BUTTON ---
+        document.getElementById("start-btn").addEventListener("click", () => {
+            // Aktifkan Audio Context pada interaksi pengguna pertama kali
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            startGame();
+        });
+
+        document.getElementById("restart-btn").addEventListener("click", () => {
+            startGame();
+        });
+
+        document.getElementById("back-menu-btn").addEventListener("click", () => {
+            document.getElementById("game-over-screen").classList.add("hidden");
+            document.getElementById("start-screen").classList.remove("hidden");
+        });
+
+        // Jalankan render awal bintang-bintang di latar belakang agar estetik saat start
+        initStarfield();
+        function staticRender() {
+            ctx.fillStyle = '#030712';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            starfield.forEach(star => {
+                ctx.fillStyle = star.color;
+                ctx.fillRect(star.x, star.y, star.size, star.size);
+            });
+            requestAnimationFrame(staticRender);
+        }
+        
+        // Memulai loop game dasar (untuk render background bintang statis)
+        staticRender();
+        // Memulai siklus utama game
+        gameLoop();
+
+        // Menginisialisasi ikon lucide untuk keindahan visual UI
+        setTimeout(() => {
+            lucide.createIcons();
+        }, 100);
+
+    </script>
+</body>
+</html>
